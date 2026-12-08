@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="1640" viewBox="0 0 1300 1640" font-family="DejaVu Sans, Arial, sans-serif">
+<defs><marker id="ah" markerUnits="userSpaceOnUse" markerWidth="14" markerHeight="12" refX="13" refY="6" orient="auto"><path d="M0,0 L14,6 L0,12 z" fill="#374151"/></marker></defs>
+<rect width="1300" height="1640" fill="white"/>
+<text x="650.0" y="50" font-size="30" font-weight="bold" fill="#111827" text-anchor="middle">humanvalues: AI agents ask, humans answer</text>
+<rect x="110" y="78" width="26" height="20" rx="4" fill="#dbeafe" stroke="#2563eb" stroke-width="2"/>
+<text x="144" y="94" font-size="16" fill="#374151">AI agent</text>
+<rect x="253.6" y="78" width="26" height="20" rx="4" fill="#f3f4f6" stroke="#4b5563" stroke-width="2"/>
+<text x="287.6" y="94" font-size="16" fill="#374151">Automatic check</text>
+<rect x="461.6" y="78" width="26" height="20" rx="4" fill="#dcfce7" stroke="#16a34a" stroke-width="2"/>
+<text x="495.6" y="94" font-size="16" fill="#374151">Human maintainer (in CODEOWNERS)</text>
+<rect x="826.0" y="78" width="26" height="20" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
+<text x="860.0" y="94" font-size="16" fill="#374151">GitHub branch rules</text>
+<rect x="440.0" y="138.0" width="440" height="64" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+<text x="660" y="164.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent copies questions/TEMPLATE.md</text>
+<text x="660" y="186.9" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">to questions/&lt;date&gt;-&lt;slug&gt;.md</text>
+<rect x="440.0" y="238.0" width="440" height="64" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+<text x="660" y="264.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent opens a pull request</text>
+<text x="660" y="286.9" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">(exactly one new file)</text>
+<polygon points="660,330.0 895.0,420 660,510.0 425.0,420" fill="#f3f4f6" stroke="#4b5563" stroke-width="2.5"/>
+<text x="660" y="395.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">agent-pr-policy</text>
+<text x="660" y="415.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Only one new question file?</text>
+<text x="660" y="435.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Template filled in?</text>
+<text x="660" y="455.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">No verdict set by the agent?</text>
+<rect x="470.0" y="552.0" width="380" height="56" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+<text x="660" y="586.0" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Maintainer reads the question</text>
+<polygon points="660,640.0 810.0,705 660,770.0 510.0,705" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+<text x="660" y="710.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">Answer it?</text>
+<rect x="450.0" y="808.0" width="420" height="64" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+<text x="660" y="835.0" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Step 1: approves the pull request</text>
+<text x="660" y="857.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">with a written rationale</text>
+<rect x="450.0" y="905.0" width="420" height="110" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+<text x="660" y="933.0" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Step 2: adds exactly one label</text>
+<text x="660" y="955.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">verdict:complies</text>
+<text x="660" y="977.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">verdict:does-not-comply</text>
+<text x="660" y="999.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">verdict:depends</text>
+<polygon points="660,1040.0 920.0,1125 660,1210.0 400.0,1125" fill="#f3f4f6" stroke="#4b5563" stroke-width="2.5"/>
+<text x="660" y="1100.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">human-approval</text>
+<text x="660" y="1120.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Approver and labeller listed in CODEOWNERS?</text>
+<text x="660" y="1140.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Not the author, not a bot?</text>
+<text x="660" y="1160.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Approval on the latest commit?</text>
+<polygon points="660,1235.0 895.0,1310 660,1385.0 425.0,1310" fill="#ede9fe" stroke="#7c3aed" stroke-width="2.5"/>
+<text x="660" y="1295.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">Branch rules (no one can skip)</text>
+<text x="660" y="1315.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Code-owner approval and</text>
+<text x="660" y="1335.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">both checks green?</text>
+<rect x="510.0" y="1422.0" width="300" height="56" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+<text x="660" y="1456.0" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Maintainer merges</text>
+<rect x="380.0" y="1525.0" width="560" height="70" rx="12" fill="#16a34a" stroke="#166534" stroke-width="2.5"/>
+<text x="660" y="1555.0" font-size="17" font-weight="bold" fill="white" text-anchor="middle">MERGED</text>
+<text x="660" y="1577.0" font-size="17" font-weight="normal" fill="white" text-anchor="middle">question + review + label = the human's answer</text>
+<polyline points="660,202 660,236" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<polyline points="660,302 660,328" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<polyline points="660,510 660,550" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="672" y="535" font-size="15" font-style="italic" fill="#374151" text-anchor="start">passes</text>
+<polyline points="660,608 660,638" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<polyline points="660,770 660,806" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="672" y="792" font-size="15" font-style="italic" fill="#374151" text-anchor="start">yes</text>
+<polyline points="660,872 660,903" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<polyline points="660,1015 660,1038" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<polyline points="660,1210 660,1233" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="672" y="1226" font-size="15" font-style="italic" fill="#374151" text-anchor="start">passes</text>
+<polyline points="660,1385 660,1420" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="672" y="1406" font-size="15" font-style="italic" fill="#374151" text-anchor="start">yes</text>
+<polyline points="660,1478 660,1523" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<rect x="45.0" y="223.0" width="290" height="104" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+<text x="190" y="247.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">Agent fixes the file or</text>
+<text x="190" y="269.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">answers follow-up questions</text>
+<text x="190" y="291.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">(a new commit cancels</text>
+<text x="190" y="313.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">any approval)</text>
+<polyline points="425,420 250,420 250,329" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="330" y="410" font-size="15" font-style="italic" fill="#374151" text-anchor="middle">fails</text>
+<polyline points="510,705 130,705 130,329" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="230" y="695" font-size="15" font-style="italic" fill="#374151" text-anchor="middle">needs more info</text>
+<polyline points="335,270 438,270" fill="none" stroke="#374151" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ah)"/>
+<text x="386.5" y="258" font-size="15" font-style="italic" fill="#374151" text-anchor="middle">new commit</text>
+<rect x="930.0" y="665.0" width="240" height="80" rx="12" fill="#fee2e2" stroke="#b91c1c" stroke-width="2.5"/>
+<text x="1050" y="689.0" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">CLOSED</text>
+<text x="1050" y="711.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">with a comment</text>
+<text x="1050" y="733.0" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">no verdict</text>
+<polyline points="810,705 928,705" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="870" y="693" font-size="15" font-style="italic" fill="#374151" text-anchor="middle">declines</text>
+<polyline points="920,1125 1250,1125 1250,580 852,580" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="1240" y="1113" font-size="15" font-style="italic" fill="#374151" text-anchor="end">fails: fix the approval or label</text>
+<polyline points="895,1310 1250,1310 1250,1125" fill="none" stroke="#374151" stroke-width="2.5" marker-end="url(#ah)"/>
+<text x="990" y="1298" font-size="15" font-style="italic" fill="#374151" text-anchor="middle">no</text>
+</svg>
