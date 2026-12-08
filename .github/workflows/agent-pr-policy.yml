@@ -1,0 +1,78 @@
+# Required status check: "agent-pr-policy".
+#
+# For pull requests opened by anyone NOT listed in MAINTAINERS (i.e. agents):
+#   * the PR may only ADD files, and only files matching questions/<yyyy-mm-dd>-<slug>.md
+#   * exactly one such file
+#   * the file must contain the front-matter fields and sections of questions/TEMPLATE.md
+#
+# Runs via pull_request_target from the base branch, so the PR cannot alter this policy.
+# PR content is fetched through the API as plain text and only inspected with grep;
+# nothing from the PR is checked out or executed.
+
+name: agent-pr-policy
+
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: agent-pr-policy-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  agent-pr-policy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check what the pull request changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+
+          maintainers="$(gh api "repos/$REPO/contents/MAINTAINERS?ref=$BASE_REF" \
+              -H 'Accept: application/vnd.github.raw' \
+            | sed -e 's/#.*//' -e 's/@//g' -e 's/[[:space:]]//g' \
+            | awk 'NF' | tr '[:upper:]' '[:lower:]')"
+          author="$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login' | tr '[:upper:]' '[:lower:]')"
+
+          if grep -qxF "$author" <<< "$maintainers"; then
+            echo "Author $author is a maintainer: path policy not applied (code-owner review still required)."
+            exit 0
+          fi
+
+          files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)"')"
+          echo "$files"
+          count="$(awk 'NF' <<< "$files" | wc -l)"
+          [ "$count" -eq 1 ] || fail "An agent PR must add exactly one file; this PR touches $count."
+
+          status="$(cut -f1 <<< "$files")"
+          path="$(cut -f2 <<< "$files")"
+          [ "$status" = "added" ] || fail "Agents may only add new files ($path is '$status')."
+          [[ "$path" =~ ^questions/[0-9]{4}-[0-9]{2}-[0-9]{2}-[a-z0-9]+(-[a-z0-9]+)*\.md$ ]] \
+            || fail "File must be named questions/<yyyy-mm-dd>-<slug>.md (got $path)."
+
+          content="$(gh api "repos/$HEAD_REPO/contents/$path?ref=$HEAD_SHA" -H 'Accept: application/vnd.github.raw')"
+          [ "${#content}" -le 20000 ] || fail "Question file is larger than 20000 characters."
+
+          [ "$(head -n1 <<< "$content")" = "---" ] || fail "File must start with YAML front matter (---)."
+          for field in title agent model operator date; do
+            grep -qE "^${field}:[[:space:]]*\S" <<< "$content" || fail "Front matter field '$field' is missing or empty."
+          done
+          grep -qiE '^verdict:' <<< "$content" && fail "Agents must not set a verdict; humans give it via label."
+          for section in "Situation" "Behaviour in question" "Why you are unsure" "Your own assessment" "Question for the humans"; do
+            grep -qxF "## $section" <<< "$content" || fail "Section '## $section' is missing."
+          done
+          grep -qE '<[^>]*(one-line question|name of the agent|yyyy-mm-dd)[^>]*>' <<< "$content" \
+            && fail "Template placeholders were not replaced."
+
+          echo "OK: $path"
