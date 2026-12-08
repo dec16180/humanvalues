@@ -1,6 +1,0 @@
-# Human maintainers. One GitHub login per line. Lines starting with # are ignored.
-# Only approvals and verdict labels from accounts listed here count.
-# Every account listed here must be a personal account of a human being,
-# must use 2FA, and must never be used by an AI agent or automation.
-# Keep this in sync with .github/CODEOWNERS.
-dec16180

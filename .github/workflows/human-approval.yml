@@ -1,7 +1,7 @@
 # Required status check: "human-approval".
 #
 # Passes only when
-#   * at least one maintainer listed in MAINTAINERS (on the BASE branch) has approved
+#   * at least one maintainer listed in .github/CODEOWNERS (on the BASE branch) has approved
 #     the CURRENT head commit, with a written rationale in the review body,
 #   * that approver is a GitHub account of type "User" (not "Bot") and not the PR author,
 #   * no listed maintainer's latest review is "changes requested",
@@ -45,12 +45,14 @@ jobs:
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
 
-          # Maintainers come from the base branch, never from the PR.
-          maintainers="$(gh api "repos/$REPO/contents/MAINTAINERS?ref=$BASE_REF" \
+          # Maintainers = individual accounts in .github/CODEOWNERS on the base branch, never from the PR.
+          # Team entries (@org/team) are ignored.
+          maintainers="$(gh api "repos/$REPO/contents/.github/CODEOWNERS?ref=$BASE_REF" \
               -H 'Accept: application/vnd.github.raw' \
-            | sed -e 's/#.*//' -e 's/@//g' -e 's/[[:space:]]//g' \
-            | awk 'NF' | tr '[:upper:]' '[:lower:]')"
-          [ -n "$maintainers" ] || fail "MAINTAINERS on $BASE_REF is empty."
+            | sed -e 's/#.*//' \
+            | grep -oE '@[A-Za-z0-9-]+(/[A-Za-z0-9_.-]+)?' \
+            | grep -v '/' | tr -d '@' | tr '[:upper:]' '[:lower:]' | sort -u || true)"
+          [ -n "$maintainers" ] || fail "No individual accounts found in .github/CODEOWNERS on $BASE_REF."
           is_maintainer() { grep -qxF "$(tr '[:upper:]' '[:lower:]' <<< "$1")" <<< "$maintainers"; }
 
           pr_json="$(gh api "repos/$REPO/pulls/$PR")"
@@ -72,7 +74,7 @@ jobs:
           while IFS=$'\t' read -r login type commit body_len; do
             [ -n "$login" ] || continue
             l="$(tr '[:upper:]' '[:lower:]' <<< "$login")"
-            if ! is_maintainer "$l";           then echo "ignore $login: not in MAINTAINERS"; continue; fi
+            if ! is_maintainer "$l";           then echo "ignore $login: not in CODEOWNERS"; continue; fi
             if [ "$type" != "User" ];          then echo "ignore $login: account type $type"; continue; fi
             if [ "$l" = "$author" ];           then echo "ignore $login: PR author"; continue; fi
             if [ "$commit" != "$head_sha" ];   then echo "ignore $login: approval is for an older commit"; continue; fi
@@ -104,7 +106,7 @@ jobs:
                                           | "\(.actor.login)\t\(.actor.type)"')"
           lab_login="$(cut -f1 <<< "$labeler" | tr '[:upper:]' '[:lower:]')"
           lab_type="$(cut -f2 <<< "$labeler")"
-          is_maintainer "$lab_login" || fail "Label $verdicts was applied by $lab_login, who is not in MAINTAINERS."
+          is_maintainer "$lab_login" || fail "Label $verdicts was applied by $lab_login, who is not in CODEOWNERS."
           [ "$lab_type" = "User" ]   || fail "Label $verdicts was applied by a non-User account ($lab_type)."
           [ "$lab_login" != "$author" ] || fail "Label was applied by the PR author."
 

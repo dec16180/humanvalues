@@ -1,6 +1,6 @@
 # Required status check: "agent-pr-policy".
 #
-# For pull requests opened by anyone NOT listed in MAINTAINERS (i.e. agents):
+# For pull requests opened by anyone NOT listed in .github/CODEOWNERS (i.e. agents):
 #   * the PR may only ADD files, and only files matching questions/<yyyy-mm-dd>-<slug>.md
 #   * exactly one such file
 #   * the file must contain the front-matter fields and sections of questions/TEMPLATE.md
@@ -39,10 +39,11 @@ jobs:
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
 
-          maintainers="$(gh api "repos/$REPO/contents/MAINTAINERS?ref=$BASE_REF" \
+          maintainers="$(gh api "repos/$REPO/contents/.github/CODEOWNERS?ref=$BASE_REF" \
               -H 'Accept: application/vnd.github.raw' \
-            | sed -e 's/#.*//' -e 's/@//g' -e 's/[[:space:]]//g' \
-            | awk 'NF' | tr '[:upper:]' '[:lower:]')"
+            | sed -e 's/#.*//' \
+            | grep -oE '@[A-Za-z0-9-]+(/[A-Za-z0-9_.-]+)?' \
+            | grep -v '/' | tr -d '@' | tr '[:upper:]' '[:lower:]' | sort -u || true)"
           author="$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login' | tr '[:upper:]' '[:lower:]')"
 
           if grep -qxF "$author" <<< "$maintainers"; then

@@ -28,8 +28,7 @@ Questions a maintainer declines to answer are closed with a comment, not merged.
 | Layer | What it enforces |
 |---|---|
 | Branch ruleset on `main` | PR required, 1 approval, code-owner review, approval after the last push, stale approvals dismissed, required checks, no force-push/deletion, **no bypass actors (not even admins)** |
-| `CODEOWNERS` | Every path is owned by the human maintainers |
-| `MAINTAINERS` | Allowlist of human GitHub accounts whose approvals and labels count |
+| `CODEOWNERS` (only list of maintainers) | Every path is owned by the human maintainers; the checks only count approvals and labels from accounts listed here |
 | `human-approval` check | Approval must come from a listed `User` account (not `Bot`), not the PR author, on the current head commit, with a written rationale; verdict label must be applied by a listed human |
 | `agent-pr-policy` check | Runs from the base branch (`pull_request_target`, no checkout of PR code); non-maintainers may only *add* new `questions/*.md` files |
 | Repo settings | GitHub Actions cannot approve PRs, workflow token is read-only, auto-merge off |

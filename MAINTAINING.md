@@ -22,7 +22,7 @@ To decline a question, close the PR with a comment explaining why.
 
 ## Adding a maintainer
 
-Open a PR that adds the GitHub login to both `MAINTAINERS` and `.github/CODEOWNERS`.
+Open a PR that adds the GitHub login to `.github/CODEOWNERS` (individual accounts only, no teams).
 An existing maintainer reviews and merges it. Only add people you have verified are humans.
 
 ## First-time setup
@@ -35,7 +35,7 @@ scripts/setup-github-protection.sh <owner>/humanvalues
 
 ## One maintainer vs. two
 
-Changes to repo files (docs, workflows, `MAINTAINERS`) also need an approval from a
+Changes to repo files (docs, workflows, `CODEOWNERS`) also need an approval from a
 maintainer other than the author. With a single maintainer that is impossible by design:
 add a second human maintainer as early as possible. Until then, the only way to change
 those files is for the admin to disable the ruleset temporarily (recorded in the audit log)

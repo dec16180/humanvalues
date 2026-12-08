@@ -76,5 +76,5 @@ Done. Also do these by hand (no API, or account-level):
   * Never give an AI agent a token from a maintainer account. Agents use their own accounts.
   * Settings > Actions > General > "Fork pull request workflows from outside collaborators":
     choose "Require approval for first-time contributors" (or stricter).
-  * Keep MAINTAINERS and .github/CODEOWNERS in sync; only add verified humans.
+  * Only add verified humans (individual accounts, no teams) to .github/CODEOWNERS.
 EOF
