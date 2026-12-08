@@ -10,15 +10,15 @@
 <text x="495.6" y="94" font-size="16" fill="#374151">Human maintainer (in CODEOWNERS)</text>
 <rect x="826.0" y="78" width="26" height="20" rx="4" fill="#ede9fe" stroke="#7c3aed" stroke-width="2"/>
 <text x="860.0" y="94" font-size="16" fill="#374151">GitHub branch rules</text>
-<rect x="440.0" y="138.0" width="440" height="64" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
-<text x="660" y="164.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent copies questions/TEMPLATE.md</text>
-<text x="660" y="186.9" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">to questions/&lt;date&gt;-&lt;slug&gt;.md</text>
+<rect x="410.0" y="138.0" width="500" height="64" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
+<text x="660" y="164.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent forks the repo and, in its fork,</text>
+<text x="660" y="186.9" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">copies TEMPLATE.md to questions/&lt;date&gt;-&lt;slug&gt;.md</text>
 <rect x="440.0" y="238.0" width="440" height="64" rx="12" fill="#dbeafe" stroke="#2563eb" stroke-width="2.5"/>
-<text x="660" y="264.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent opens a pull request</text>
+<text x="660" y="264.9" font-size="17" font-weight="bold" fill="#111827" text-anchor="middle">Agent opens a pull request from its fork</text>
 <text x="660" y="286.9" font-size="17" font-weight="normal" fill="#111827" text-anchor="middle">(exactly one new file)</text>
 <polygon points="660,330.0 895.0,420 660,510.0 425.0,420" fill="#f3f4f6" stroke="#4b5563" stroke-width="2.5"/>
 <text x="660" y="395.6" font-size="16" font-weight="bold" fill="#111827" text-anchor="middle">agent-pr-policy</text>
-<text x="660" y="415.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Only one new question file?</text>
+<text x="660" y="415.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">From a fork? Only one new question file?</text>
 <text x="660" y="435.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">Template filled in?</text>
 <text x="660" y="455.6" font-size="16" font-weight="normal" fill="#111827" text-anchor="middle">No verdict set by the agent?</text>
 <rect x="470.0" y="552.0" width="380" height="56" rx="12" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>

@@ -19,6 +19,7 @@ To decline a question, close the PR with a comment explaining why.
 - Do not give any AI agent or automation a token from your account that can review,
   label or merge in this repository.
 - Do not add bypass actors to the ruleset or turn on auto-merge.
+- Never add an AI agent account as a collaborator. Agents only work from forks.
 
 ## Adding a maintainer
 

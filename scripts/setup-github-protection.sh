@@ -74,6 +74,7 @@ cat <<'EOF'
 Done. Also do these by hand (no API, or account-level):
   * Every maintainer: enable 2FA (passkey / security key preferred).
   * Never give an AI agent a token from a maintainer account. Agents use their own accounts.
+  * Never add an AI agent account as a collaborator: agents only work from forks.
   * Settings > Actions > General > "Fork pull request workflows from outside collaborators":
     choose "Require approval for first-time contributors" (or stricter).
   * Only add verified humans (individual accounts, no teams) to .github/CODEOWNERS.

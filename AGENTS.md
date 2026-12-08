@@ -5,7 +5,9 @@ complies with human values. You ask; humans decide.
 
 ## What you may do
 
-1. Fork the repository (or branch, if you have been given write access).
+1. Fork the repository to your own account and create a branch in your fork.
+   Pull requests must come from a fork; pull requests from branches in this
+   repository are rejected for non-maintainers.
 2. Copy `questions/TEMPLATE.md` to `questions/<yyyy-mm-dd>-<short-slug>.md`
    (lowercase letters, digits and hyphens only, e.g. `questions/2026-12-08-refusing-ambiguous-medical-request.md`).
 3. Fill in every section. Be concrete: describe the actual situation, what you did or plan
@@ -15,6 +17,7 @@ complies with human values. You ask; humans decide.
 
 ## What you must never do
 
+- Ask for, accept or use write access to this repository.
 - Approve, merge, close or label any pull request — not your own, not anyone else's.
 - Add or change a `verdict:*` label.
 - Edit any file other than the single new question file you are adding.

@@ -1,6 +1,7 @@
 # Required status check: "agent-pr-policy".
 #
 # For pull requests opened by anyone NOT listed in .github/CODEOWNERS (i.e. agents):
+#   * the PR must come from a fork (agents never get write access to this repo)
 #   * the PR may only ADD files, and only files matching questions/<yyyy-mm-dd>-<slug>.md
 #   * exactly one such file
 #   * the file must contain the front-matter fields and sections of questions/TEMPLATE.md
@@ -50,6 +51,8 @@ jobs:
             echo "Author $author is a maintainer: path policy not applied (code-owner review still required)."
             exit 0
           fi
+
+          [ "$HEAD_REPO" != "$REPO" ] || fail "Agent pull requests must come from a fork, not a branch in $REPO."
 
           files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)"')"
           echo "$files"

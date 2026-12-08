@@ -62,9 +62,9 @@ for k, t in leg:
     lx += 34 + len(t) * 9.2 + 36
 
 # Main column
-box(CX, 170, 440, 64, "agent", "**Agent copies questions/TEMPLATE.md\nto questions/&lt;date&gt;-&lt;slug&gt;.md")
-box(CX, 270, 440, 64, "agent", "**Agent opens a pull request\n(exactly one new file)")
-diamond(CX, 420, 470, 180, "check", "**agent-pr-policy\nOnly one new question file?\nTemplate filled in?\nNo verdict set by the agent?")
+box(CX, 170, 500, 64, "agent", "**Agent forks the repo and, in its fork,\ncopies TEMPLATE.md to questions/&lt;date&gt;-&lt;slug&gt;.md")
+box(CX, 270, 440, 64, "agent", "**Agent opens a pull request from its fork\n(exactly one new file)")
+diamond(CX, 420, 470, 180, "check", "**agent-pr-policy\nFrom a fork? Only one new question file?\nTemplate filled in?\nNo verdict set by the agent?")
 box(CX, 580, 380, 56, "human", "**Maintainer reads the question")
 diamond(CX, 705, 300, 130, "human", "**Answer it?")
 box(CX, 840, 420, 64, "human", "**Step 1: approves the pull request\nwith a written rationale")
