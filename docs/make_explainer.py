@@ -264,16 +264,66 @@ def s_blocked(fr, t, dur):
               ok=False, start=0.6, every=0.75, gap=62)
     caption(fr, t, "Any of these, and the pull request cannot be merged.")
 
+def s_add_maintainer(fr, t, dur):
+    heading(fr, t, "Adding a new maintainer")
+    steps = [
+        (240, PURPLE, "① Admin gives", "write access", "Settings → Collaborators", lambda d: lock(d, 240, 255, 0.8)),
+        (640, BLUE, "② New person adds", "their own line", "MAINTAINERS.md (pull request)", lambda d: doc(d, 640, 245, 0.7)),
+        (1040, GREEN, "③ Another maintainer", "approves it", "with a written reason", lambda d: person(d, 1040, 265, 0.75)),
+    ]
+    for i, (x, style, l1, l2, l3, icon) in enumerate(steps):
+        a = appear(t, 0.4 + i * 1.1)
+        def draw(d, x=x, style=style, l1=l1, l2=l2, l3=l3, icon=icon):
+            box(d, x, 315, 330, 300, style)
+            icon(d)
+            text(d, x, 380, l1, 25, True, style[1])
+            text(d, x, 412, l2, 25, True, style[1])
+            text(d, x, 446, l3, 19, color=MUTED)
+        fr.layer(a, draw)
+        if i:
+            fr.layer(a, lambda d, x=x: arrow(d, x - 232, 315, x - 172, 315))
+    def rule(d):
+        text(d, W / 2, 530, "Counts only with BOTH:", 28, True)
+        w1 = font(22, True).getlength("listed in MAINTAINERS.md") + 40
+        w2 = font(22, True).getlength("write access") + 40
+        x0 = W / 2 - (w1 + 60 + w2) / 2
+        pill(d, x0 + w1 / 2, 580, "listed in MAINTAINERS.md", GREEN, 22)
+        text(d, x0 + w1 + 30, 578, "+", 30, True)
+        pill(d, x0 + w1 + 60 + w2 / 2, 580, "write access", PURPLE, 22)
+    fr.layer(appear(t, 4.0), rule)
+    caption(fr, t, "Nobody gets in quietly: the list is public and every change is in git history.")
+
+def s_daily(fr, t, dur):
+    heading(fr, t, "Every day: list and access are compared")
+    def left(d):
+        box(d, 330, 330, 400, 260, GREEN)
+        text(d, 330, 240, "MAINTAINERS.md", 28, True, GREEN[1])
+        text(d, 330, 300, "@dec16180", 26, mono=True)
+        text(d, 330, 345, "@second-human", 26, mono=True)
+    def right(d):
+        box(d, 950, 330, 400, 260, PURPLE)
+        text(d, 950, 240, "Write access (settings)", 28, True, PURPLE[1])
+        text(d, 950, 300, "@dec16180", 26, mono=True)
+        text(d, 950, 345, "@second-human", 26, mono=True)
+    fr.layer(appear(t, 0.3), left)
+    fr.layer(appear(t, 0.6), right)
+    fr.layer(appear(t, 1.0), lambda d: text(d, 640, 330, "= ?", 48, True, MUTED))
+    fr.layer(appear(t, 1.8), lambda d: text(d, 950, 390, "@new-human", 26, True, RED[1], mono=True))
+    fr.layer(appear(t, 1.8), lambda d: text(d, 950, 425, "not on the list!", 20, True, RED[1]))
+    fr.layer(appear(t, 2.8, 0.5), lambda d: pill(d, W / 2, 545, "⚠  Issue opened: “Maintainer list out of sync”", RED, 26))
+    caption(fr, t, "A difference raises an alarm. Approvals from unlisted people never count anyway.")
+
 def s_sim(fr, t, dur):
     heading(fr, t, "Tested in a simulation")
-    fr.layer(appear(t, 0.4), lambda d: text(d, W / 2, 210, "26 scenarios", 64, True))
-    fr.layer(appear(t, 1.2), lambda d: (box(d, 430, 380, 360, 150, GREEN),
-                                        text(d, 430, 355, "4", 64, True, GREEN[1]),
-                                        text(d, 430, 415, "merged (legitimate)", 24, color=GREEN[1])))
-    fr.layer(appear(t, 1.8), lambda d: (box(d, 850, 380, 360, 150, RED),
-                                        text(d, 850, 355, "22", 64, True, RED[1]),
-                                        text(d, 850, 415, "blocked", 24, color=RED[1])))
-    fr.layer(appear(t, 2.6), lambda d: text(d, W / 2, 530, "✓  all behaved as intended", 34, True, GREEN[1]))
+    fr.layer(appear(t, 0.4), lambda d: text(d, W / 2, 200, "33 pull request scenarios", 56, True))
+    fr.layer(appear(t, 1.2), lambda d: (box(d, 430, 365, 360, 150, GREEN),
+                                        text(d, 430, 340, "5", 64, True, GREEN[1]),
+                                        text(d, 430, 400, "merged (legitimate)", 24, color=GREEN[1])))
+    fr.layer(appear(t, 1.8), lambda d: (box(d, 850, 365, 360, 150, RED),
+                                        text(d, 850, 340, "28", 64, True, RED[1]),
+                                        text(d, 850, 400, "blocked", 24, color=RED[1])))
+    fr.layer(appear(t, 2.3), lambda d: text(d, W / 2, 490, "+ 6 scenarios for the daily list comparison", 28, color=MUTED))
+    fr.layer(appear(t, 2.9), lambda d: text(d, W / 2, 550, "✓  all behaved as intended", 34, True, GREEN[1]))
     caption(fr, t, "Every scenario was played through with the real check code.")
 
 def s_end(fr, t, dur):
@@ -353,7 +403,8 @@ def make_music(path, seconds, rate=22050):
 
 
 SCENES = [(4.5, s_title), (6, s_problem), (6.5, s_fork), (6, s_pr), (6.5, s_check1),
-          (8, s_human), (7, s_check2), (6.5, s_merge), (9, s_blocked), (6, s_sim), (6, s_end)]
+          (8, s_human), (7, s_check2), (6.5, s_merge), (9, s_blocked),
+          (8.5, s_add_maintainer), (7, s_daily), (6.5, s_sim), (6, s_end)]
 FADE = 0.35
 
 
