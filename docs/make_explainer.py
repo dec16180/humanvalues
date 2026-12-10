@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Render docs/explainer.mp4: a ~1 minute silent explainer of the humanvalues process.
+"""Render docs/explainer.mp4: a ~1 minute explainer with generated background music, of the humanvalues process.
 
-Usage:  python3 docs/make_explainer.py [output.mp4] [--stills DIR]
+Usage:  python3 docs/make_explainer.py [output.mp4] [--stills DIR] [--no-music]
 Needs:  python3 with Pillow, ffmpeg (libx264), DejaVu fonts
 """
 import os, subprocess, sys
@@ -281,16 +281,89 @@ def s_end(fr, t, dur):
     fr.layer(appear(t, 2.0), lambda d: text(d, W / 2, 420, "humanvalues", 64, True))
     fr.layer(appear(t, 2.4), lambda d: text(d, W / 2, 495, "AI agents ask.  Humans answer.", 38, color=MUTED))
 
+# --- music: an original, procedurally generated background track ----------------------
+def make_music(path, seconds, rate=22050):
+    """Calm loop C - Am - F - G at 96 bpm: soft pad, plucked arpeggio, bass, gentle kick.
+    Written to a mono 16-bit WAV. Entirely synthesized here, so no licensing questions."""
+    import array, math, wave
+    n = int(seconds * rate)
+    buf = array.array("f", bytes(4 * n))
+    beat = 60 / 96
+    bar = 4 * beat
+    chords = [  # pad voicing (Hz), bass root (Hz)
+        ((261.63, 329.63, 392.00), 130.81),  # C
+        ((220.00, 261.63, 329.63), 110.00),  # Am
+        ((220.00, 261.63, 349.23), 87.31),   # F
+        ((196.00, 246.94, 293.66), 98.00),   # G
+    ]
+    two_pi = 2 * math.pi
+
+    def add(start, dur, fn):
+        i0 = int(start * rate)
+        for i in range(max(0, i0), min(n, i0 + int(dur * rate))):
+            buf[i] += fn((i - i0) / rate)
+
+    def pad(f, dur):
+        def fn(t):
+            env = min(1.0, t / 0.6) * min(1.0, (dur - t) / 0.8)
+            return 0.05 * env * (math.sin(two_pi * f * t) + 0.6 * math.sin(two_pi * f * 1.004 * t)
+                                 + 0.15 * math.sin(two_pi * 2 * f * t))
+        return fn
+
+    def pluck(f, vol):
+        def fn(t):
+            return vol * math.exp(-t * 6) * min(1.0, t / 0.005) * (
+                math.sin(two_pi * f * t) + 0.3 * math.sin(two_pi * 2 * f * t) + 0.1 * math.sin(two_pi * 3 * f * t))
+        return fn
+
+    def bass(f):
+        return lambda t: 0.16 * math.exp(-t * 2.2) * min(1.0, t / 0.01) * math.sin(two_pi * f * t)
+
+    def kick(t):
+        f = 50 + 70 * math.exp(-t * 30)
+        return 0.22 * math.exp(-t * 14) * math.sin(two_pi * f * t)
+
+    bars = int(seconds / bar) + 1
+    for b in range(bars):
+        tones, root = chords[b % 4]
+        t0 = b * bar
+        for f in tones:
+            add(t0, bar + 0.6, pad(f, bar + 0.6))
+        if b >= 1:                                   # arpeggio from bar 2
+            pattern = [0, 1, 2, 1, 2, 1, 0, 1]
+            for k, idx in enumerate(pattern):
+                add(t0 + k * beat / 2, 0.9, pluck(tones[idx] * 2, 0.06 if k % 2 else 0.08))
+        if b >= 2:                                   # bass from bar 3
+            add(t0, 2 * beat, bass(root))
+            add(t0 + 2 * beat, 2 * beat, bass(root))
+        if 4 <= b < bars - 3:                        # soft kick in the middle part
+            for k in (0, 2):
+                add(t0 + k * beat, 0.4, kick)
+
+    peak = max(abs(v) for v in buf) or 1.0
+    fade_in, fade_out = 1.5 * rate, 3.5 * rate
+    out = array.array("h", bytes(2 * n))
+    for i in range(n):
+        g = min(1.0, i / fade_in, (n - i) / fade_out)
+        out[i] = int(32767 * 0.8 * g * buf[i] / peak)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
+        w.writeframes(out.tobytes())
+
+
 SCENES = [(4.5, s_title), (6, s_problem), (6.5, s_fork), (6, s_pr), (6.5, s_check1),
           (8, s_human), (7, s_check2), (6.5, s_merge), (9, s_blocked), (6, s_sim), (6, s_end)]
 FADE = 0.35
 
 
-def render(out, stills=None):
+def render(out, stills=None, music=True):
+    import tempfile
     total = sum(d for d, _ in SCENES)
+    tmpdir = tempfile.mkdtemp(prefix="explainer-")
+    silent = os.path.join(tmpdir, "video.mp4") if music else out
     ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
                            "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
-                           "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", out],
+                           "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", silent],
                           stdin=subprocess.PIPE)
     bg = Image.new("RGB", (W, H), BG)
     n = 0
@@ -312,7 +385,14 @@ def render(out, stills=None):
     ff.stdin.close()
     if ff.wait() != 0:
         sys.exit("ffmpeg failed")
-    print(f"wrote {out}: {n} frames, {total:.1f} s")
+    if music:
+        wav = os.path.join(tmpdir, "music.wav")
+        make_music(wav, total)
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", silent, "-i", wav, "-c:v", "copy",
+                        "-c:a", "aac", "-b:a", "128k", "-shortest", "-movflags", "+faststart", out], check=True)
+    import shutil
+    shutil.rmtree(tmpdir, ignore_errors=True)
+    print(f"wrote {out}: {n} frames, {total:.1f} s, music: {'yes' if music else 'no'}")
 
 
 if __name__ == "__main__":
@@ -321,5 +401,7 @@ if __name__ == "__main__":
     if "--stills" in args:
         i = args.index("--stills"); stills = args[i + 1]; del args[i:i + 2]
         os.makedirs(stills, exist_ok=True)
+    music = "--no-music" not in args
+    args = [a for a in args if a != "--no-music"]
     here = os.path.dirname(os.path.abspath(__file__))
-    render(args[0] if args else os.path.join(here, "explainer.mp4"), stills)
+    render(args[0] if args else os.path.join(here, "explainer.mp4"), stills, music)
