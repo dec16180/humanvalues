@@ -1,9 +1,0 @@
-# The human maintainers. "Code owner" is just GitHub's name for this list.
-#
-# This file is the ONLY list of maintainers:
-#   * GitHub requires an approval from someone listed here before merging.
-#   * The human-approval check only counts approvals and verdict labels from them.
-#
-# Rules: list individual personal accounts only (@login), no teams, no bots.
-# Every account must belong to a human with 2FA and must never be used by an AI agent.
-*   @dec16180

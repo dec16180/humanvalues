@@ -209,7 +209,8 @@ def s_check1(fr, t, dur):
 def s_human(fr, t, dur):
     heading(fr, t, "4. A human maintainer answers")
     fr.layer(appear(t, 0.1), lambda d: person(d, 220, 380, 1.3))
-    fr.layer(appear(t, 0.4), lambda d: text(d, 220, 530, "listed in CODEOWNERS", 20, True, GREEN[1]))
+    fr.layer(appear(t, 0.4), lambda d: text(d, 220, 530, "in MAINTAINERS.md", 20, True, GREEN[1]))
+    fr.layer(appear(t, 0.4), lambda d: text(d, 220, 558, "+ write access", 20, True, GREEN[1]))
     k = appear(t, 1.0, 0.8)
     def review(d):
         x = lerp(1000, 780, k)
@@ -231,7 +232,7 @@ def s_human(fr, t, dur):
 def s_check2(fr, t, dur):
     heading(fr, t, "5. Automatic check: human-approval")
     fr.layer(appear(t, 0.2), lambda d: box(d, W / 2, 370, 900, 420, GRAY))
-    checklist(fr, t, 280, 210, ["Approver is listed in CODEOWNERS",
+    checklist(fr, t, 280, 210, ["Approver is in MAINTAINERS.md + has write access",
                                 "It is a human account, not a bot",
                                 "Not the author of the question",
                                 "Approval is for the latest version",
@@ -255,7 +256,7 @@ def s_blocked(fr, t, dur):
     heading(fr, t, "What gets blocked automatically")
     checklist(fr, t, 230, 160, ["A bot or GitHub Actions approves",
                                 "The agent adds the verdict label itself",
-                                "The agent adds itself to CODEOWNERS",
+                                "The agent adds itself to MAINTAINERS.md",
                                 "The agent changes the checks",
                                 "The agent changes the file after approval",
                                 "Someone who is not a maintainer approves",

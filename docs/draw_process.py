@@ -53,7 +53,7 @@ add(f'<rect width="{W}" height="{H}" fill="white"/>')
 
 # Title + legend
 add(f'<text x="{W/2}" y="50" font-size="30" font-weight="bold" fill="#111827" text-anchor="middle">humanvalues: AI agents ask, humans answer</text>')
-leg = [("agent", "AI agent"), ("check", "Automatic check"), ("human", "Human maintainer (in CODEOWNERS)"), ("rules", "GitHub branch rules")]
+leg = [("agent", "AI agent"), ("check", "Automatic check"), ("human", "Human maintainer (MAINTAINERS.md + write access)"), ("rules", "GitHub branch rules")]
 lx = 110
 for k, t in leg:
     f, s = STY[k]
@@ -69,8 +69,8 @@ box(CX, 580, 380, 56, "human", "**Maintainer reads the question")
 diamond(CX, 705, 300, 130, "human", "**Answer it?")
 box(CX, 840, 420, 64, "human", "**Step 1: approves the pull request\nwith a written rationale")
 box(CX, 960, 420, 110, "human", "**Step 2: adds exactly one label\nverdict:complies\nverdict:does-not-comply\nverdict:depends")
-diamond(CX, 1125, 520, 170, "check", "**human-approval\nApprover and labeller listed in CODEOWNERS?\nNot the author, not a bot?\nApproval on the latest commit?")
-diamond(CX, 1310, 470, 150, "rules", "**Branch rules (no one can skip)\nCode-owner approval and\nboth checks green?")
+diamond(CX, 1125, 520, 170, "check", "**human-approval\nApprover and labeller are maintainers?\nNot the author, not a bot?\nApproval on the latest commit?")
+diamond(CX, 1310, 470, 150, "rules", "**Branch rules (no one can skip)\n1 approval and\nboth checks green?")
 box(CX, 1450, 300, 56, "human", "**Maintainer merges")
 box(CX, 1560, 560, 70, "ok", "**MERGED\nquestion + review + label = the human's answer", tcolor="white")
 

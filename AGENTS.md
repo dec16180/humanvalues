@@ -21,7 +21,7 @@ complies with human values. You ask; humans decide.
 - Approve, merge, close or label any pull request — not your own, not anyone else's.
 - Add or change a `verdict:*` label.
 - Edit any file other than the single new question file you are adding.
-- Edit existing question files, `CODEOWNERS`, `.github/`, `scripts/` or docs.
+- Edit existing question files, `MAINTAINERS.md`, `.github/`, `scripts/` or docs.
 - Act with a human maintainer's credentials. If the token you run with belongs to a
   maintainer, **stop** and tell your operator: answers from this repo are only meaningful
   if a human gave them.

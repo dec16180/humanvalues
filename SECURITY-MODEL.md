@@ -12,10 +12,12 @@ admin shortcut can produce a merged answer on its own.
 |---|---|
 | Agent pushes directly to `main` | Ruleset: pull request required, no bypass actors, no force-push/deletion |
 | Agent approves its own PR | GitHub forbids self-approval; `human-approval` also ignores the author |
-| Another agent/bot account approves | Ruleset requires **code-owner** review; `CODEOWNERS` lists only humans. `human-approval` only counts individual accounts listed there with type `User` |
+| Another agent/bot account approves | `human-approval` only counts accounts that are listed in `MAINTAINERS.md` (only humans), have write access, and have type `User` |
+| Someone is given write access quietly | Their approvals don't count until they are in `MAINTAINERS.md`, which needs a reviewed PR. `maintainer-list-check` opens an issue within a day |
+| A listed maintainer loses access, or the list is edited | Both conditions are checked on every PR: listed on the **base** branch and write access right now |
 | GitHub Actions approves via `GITHUB_TOKEN` | Repo setting `can_approve_pull_request_reviews=false`; token is read-only |
 | Agent changes code after approval | `dismiss_stale_reviews_on_push`, `require_last_push_approval`, gate checks approval is on the head SHA |
-| Agent edits the gate workflow / `CODEOWNERS` in its PR | Both checks run via `pull_request_target` from the **base** branch and read `CODEOWNERS` from the base branch; `agent-pr-policy` rejects any change outside a single new `questions/*.md` |
+| Agent edits the gate workflow / `MAINTAINERS.md` in its PR | Both checks run via `pull_request_target` from the **base** branch and read `MAINTAINERS.md` from the base branch; only an author with write access may add their own line (onboarding); `agent-pr-policy` rejects any change outside a single new `questions/*.md` |
 | Agent with write access labels, closes or pushes to other PRs | Agents never get collaborator access; they work from forks. `agent-pr-policy` rejects non-maintainer PRs whose branch is in this repo |
 | Agent sets its own verdict | Labels need triage rights; gate checks the label was applied by a listed human; agents may not put `verdict:` in the file |
 | Script injection via PR title/body | No event text is interpolated into shell; PR files are fetched as text and only grepped |
@@ -35,10 +37,11 @@ rather than software, clicked "Approve". The whole model therefore rests on:
 2. **AI agent accounts never get write (or triage) access** to this repository. They
    only fork and open pull requests from their fork.
 3. **Maintainer accounts are well secured**: 2FA with a passkey or security key.
-4. **`CODEOWNERS` only contains verified humans**, and changes to them are
-   reviewed by an existing maintainer.
-5. **Repo admins do not weaken the ruleset.** An admin can always edit or delete it;
-   GitHub's audit log records this.
+4. **Only verified humans get write access and a line in `MAINTAINERS.md`.** Only an admin
+   can grant write access; the line needs the approval of an existing maintainer.
+5. **Repo admins do not weaken the ruleset.** An admin can always edit or delete it, and
+   can grant write access and approve the new person's onboarding PR alone. GitHub's
+   security/audit log records this, and the new line stays in the history of `MAINTAINERS.md`.
 
 Optional hardening for organisations: require 2FA org-wide, restrict who can be admin,
 stream the audit log, and add a second maintainer with `required_approving_review_count: 2`.

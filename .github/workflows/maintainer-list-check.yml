@@ -1,0 +1,95 @@
+# Daily comparison: MAINTAINERS.md (on the default branch) vs. who really has write access.
+#
+# Fails, and opens (or comments on) an issue, when
+#   * someone has write, maintain or admin access but is not listed in MAINTAINERS.md, or
+#   * someone is listed in MAINTAINERS.md but has no write access.
+# When both agree again, it closes that issue.
+#
+# This check is an alarm, not a gate: the gates (human-approval, agent-pr-policy) already
+# count only people who are listed AND have write access. It makes sure that a collaborator
+# added in the settings cannot stay invisible in the public, versioned list.
+#
+# Listing collaborators may need more than the default read-only token. If the run says
+# so, an admin creates a fine-grained token for this repository only, with read access to
+# "Administration" and "Metadata", and stores it as the secret MAINTAINER_AUDIT_TOKEN.
+
+name: maintainer-list-check
+
+on:
+  schedule:
+    - cron: "17 6 * * *"
+  push:
+    branches: [main]
+    paths: [MAINTAINERS.md]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: maintainer-list-check
+  cancel-in-progress: false
+
+jobs:
+  maintainer-list-check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Compare MAINTAINERS.md with the collaborators
+        env:
+          REPO: ${{ github.repository }}
+          LIST_TOKEN: ${{ secrets.MAINTAINER_AUDIT_TOKEN || github.token }}
+          ISSUE_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$1"; exit 1; }
+          TITLE="Maintainer list out of sync"
+
+          listed="$(GH_TOKEN="$ISSUE_TOKEN" gh api "repos/$REPO/contents/MAINTAINERS.md" \
+              -H 'Accept: application/vnd.github.raw' \
+            | grep -oE '^- @[A-Za-z0-9-]+' | cut -c4- | tr '[:upper:]' '[:lower:]' | sort -u || true)"
+
+          collab_json="$(GH_TOKEN="$LIST_TOKEN" gh api --paginate \
+              "repos/$REPO/collaborators?affiliation=all&per_page=100" --jq '.[]' | jq -s '.')" \
+            || fail "Cannot list collaborators with this token. Add the secret MAINTAINER_AUDIT_TOKEN (see the comment at the top of this workflow)."
+          writers="$(jq -r '.[] | select(.permissions.admin or .permissions.maintain or .permissions.push)
+                            | .login' <<< "$collab_json" | tr '[:upper:]' '[:lower:]' | sort -u)"
+
+          unlisted="$(comm -13 <(echo "$listed") <(echo "$writers") | awk 'NF')"
+          no_access="$(comm -23 <(echo "$listed") <(echo "$writers") | awk 'NF')"
+
+          echo "Listed in MAINTAINERS.md: $(echo $listed)"
+          echo "Write access:             $(echo $writers)"
+
+          issue="$(GH_TOKEN="$ISSUE_TOKEN" gh api "repos/$REPO/issues?state=open&per_page=100" \
+              --jq ".[] | select(.title == \"$TITLE\" and .pull_request == null) | .number" | head -n1)"
+
+          if [ -z "$unlisted" ] && [ -z "$no_access" ]; then
+            echo "OK: MAINTAINERS.md matches the collaborators with write access."
+            if [ -n "$issue" ]; then
+              jq -n '{body: "The list matches again. Closing."}' \
+                | GH_TOKEN="$ISSUE_TOKEN" gh api -X POST "repos/$REPO/issues/$issue/comments" --input - >/dev/null
+              GH_TOKEN="$ISSUE_TOKEN" gh api -X PATCH "repos/$REPO/issues/$issue" -f state=closed >/dev/null
+              echo "Closed issue #$issue"
+            fi
+            exit 0
+          fi
+
+          body="$(jq -n --arg u "$unlisted" --arg n "$no_access" --arg run "$GITHUB_SERVER_URL/$REPO/actions/runs/$GITHUB_RUN_ID" '
+            def bullets: split("\n") | map(select(length > 0) | "- @" + .) | join("\n");
+            "MAINTAINERS.md and the real collaborators differ (found by [this run](\($run))).\n\n"
+            + (if $u != "" then "**Write access, but not listed in MAINTAINERS.md:**\n\($u | bullets)\n\nIf this is a new maintainer: they open the onboarding pull request (see MAINTAINING.md). If nobody knows who added them: remove their access now and check the security log.\n\n" else "" end)
+            + (if $n != "" then "**Listed in MAINTAINERS.md, but no write access:**\n\($n | bullets)\n\nEither give them access again or remove their line with a pull request.\n" else "" end)')"
+
+          if [ -n "$issue" ]; then
+            jq -n --arg b "$body" '{body: $b}' \
+              | GH_TOKEN="$ISSUE_TOKEN" gh api -X POST "repos/$REPO/issues/$issue/comments" --input - >/dev/null
+            echo "Commented on issue #$issue"
+          else
+            issue="$(jq -n --arg t "$TITLE" --arg b "$body" '{title: $t, body: $b}' \
+              | GH_TOKEN="$ISSUE_TOKEN" gh api -X POST "repos/$REPO/issues" --input - --jq '.number')"
+            echo "Opened issue #$issue"
+          fi
+          [ -z "$unlisted" ]  || echo "::error::Write access but not listed: $(echo $unlisted)"
+          [ -z "$no_access" ] || echo "::error::Listed but no write access: $(echo $no_access)"
+          exit 1

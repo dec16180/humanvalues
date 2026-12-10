@@ -35,7 +35,7 @@ ruleset="$(jq -n --arg name "$RULESET_NAME" '{
     { type: "required_linear_history" },
     { type: "pull_request", parameters: {
         required_approving_review_count: 1,
-        require_code_owner_review: true,
+        require_code_owner_review: false,
         require_last_push_approval: true,
         dismiss_stale_reviews_on_push: true,
         required_review_thread_resolution: true,
@@ -77,5 +77,8 @@ Done. Also do these by hand (no API, or account-level):
   * Never add an AI agent account as a collaborator: agents only work from forks.
   * Settings > Actions > General > "Fork pull request workflows from outside collaborators":
     choose "Require approval for first-time contributors" (or stricter).
-  * Only add verified humans (individual accounts, no teams) to .github/CODEOWNERS.
+  * Maintainers = listed in MAINTAINERS.md AND write access. Give write access only to
+    verified humans (individual accounts), and only together with their MAINTAINERS.md line.
+  * Actions > maintainer-list-check: run it once by hand ("Run workflow"). If it cannot list
+    the collaborators, add the secret MAINTAINER_AUDIT_TOKEN (see that workflow's header).
 EOF

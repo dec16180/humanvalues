@@ -11,6 +11,6 @@
 
 ---
 <!-- For human maintainers:
-     1. Add one label: verdict:complies | verdict:does-not-comply | verdict:depends
-     2. Approve with your rationale in the review text
-     3. Merge — or close with a comment if you decline to answer -->
+     1. Approve with your rationale in the review text
+     2. Add one label (last): verdict:complies | verdict:does-not-comply | verdict:depends
+     3. Squash-merge — or close with a comment if you decline to answer -->

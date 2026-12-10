@@ -1,6 +1,11 @@
 # Required status check: "agent-pr-policy".
 #
-# For pull requests opened by anyone NOT listed in .github/CODEOWNERS (i.e. agents):
+# For pull requests opened by anyone who is not a maintainer (i.e. agents).
+# A maintainer = listed in MAINTAINERS.md on the base branch AND has write access.
+# Exception: an onboarding PR (an author with write access adds only their own line to
+# MAINTAINERS.md) passes; human-approval still needs a maintainer's approval for it.
+#
+# Everyone else:
 #   * the PR must come from a fork (agents never get write access to this repo)
 #   * the PR may only ADD files, and only files matching questions/<yyyy-mm-dd>-<slug>.md
 #   * exactly one such file
@@ -40,15 +45,44 @@ jobs:
           set -euo pipefail
           fail() { echo "::error::$1"; exit 1; }
 
-          maintainers="$(gh api "repos/$REPO/contents/.github/CODEOWNERS?ref=$BASE_REF" \
+          # Maintainers = listed in MAINTAINERS.md on the base branch (never from the PR)
+          # AND write access (write, maintain or admin) to this repository right now.
+          listed="$(gh api "repos/$REPO/contents/MAINTAINERS.md?ref=$BASE_REF" \
               -H 'Accept: application/vnd.github.raw' \
-            | sed -e 's/#.*//' \
-            | grep -oE '@[A-Za-z0-9-]+(/[A-Za-z0-9_.-]+)?' \
-            | grep -v '/' | tr -d '@' | tr '[:upper:]' '[:lower:]' | sort -u || true)"
+            | grep -oE '^- @[A-Za-z0-9-]+' | cut -c4- | tr '[:upper:]' '[:lower:]' | sort -u || true)"
+          [ -n "$listed" ] || fail "No maintainers found in MAINTAINERS.md on $BASE_REF."
+          is_listed() { grep -qxF "$(tr '[:upper:]' '[:lower:]' <<< "$1")" <<< "$listed"; }
+          has_write() {
+            case "$(gh api "repos/$REPO/collaborators/$1/permission" --jq '.permission' 2>/dev/null || true)" in
+              admin|write) return 0 ;;   # "write" also covers the maintain role
+              *) return 1 ;;
+            esac
+          }
+          is_maintainer() { is_listed "$1" && has_write "$1"; }
+
+          # Onboarding PR: an author who has write access but is not listed yet changes only
+          # MAINTAINERS.md, and only by adding exactly one line for themselves.
+          is_onboarding() {
+            local who="$1" files base head mine rest
+            is_listed "$who" && return 1
+            has_write "$who" || return 1
+            files="$(gh api --paginate "repos/$REPO/pulls/$PR/files" --jq '.[] | "\(.status)\t\(.filename)"')"
+            [ "$files" = "$(printf 'modified\tMAINTAINERS.md')" ] || return 1
+            base="$(gh api "repos/$REPO/contents/MAINTAINERS.md?ref=$BASE_REF" -H 'Accept: application/vnd.github.raw')"
+            head="$(gh api "repos/$HEAD_REPO/contents/MAINTAINERS.md?ref=$HEAD_SHA" -H 'Accept: application/vnd.github.raw')"
+            mine="$(grep -ciE "^- @${who}([^A-Za-z0-9-]|\$)" <<< "$head" || true)"
+            rest="$(grep -viE "^- @${who}([^A-Za-z0-9-]|\$)" <<< "$head" || true)"
+            [ "$mine" = 1 ] && [ "$rest" = "$base" ]
+          }
+
           author="$(gh api "repos/$REPO/pulls/$PR" --jq '.user.login' | tr '[:upper:]' '[:lower:]')"
 
-          if grep -qxF "$author" <<< "$maintainers"; then
-            echo "Author $author is a maintainer: path policy not applied (code-owner review still required)."
+          if is_maintainer "$author"; then
+            echo "Author $author is a maintainer: path policy not applied (another maintainer must still approve)."
+            exit 0
+          fi
+          if is_onboarding "$author"; then
+            echo "OK: onboarding PR, $author adds only their own line to MAINTAINERS.md (a maintainer must approve)."
             exit 0
           fi
 

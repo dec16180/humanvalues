@@ -25,9 +25,10 @@ Questions a maintainer declines to answer are closed with a comment, not merged.
 
 | Layer | What it enforces |
 |---|---|
-| Branch ruleset on `main` | PR required, 1 approval, code-owner review, approval after the last push, stale approvals dismissed, required checks, no force-push/deletion, **no bypass actors (not even admins)** |
-| `CODEOWNERS` (only list of maintainers) | Every path is owned by the human maintainers; the checks only count approvals and labels from accounts listed here |
-| `human-approval` check | Approval must come from a listed `User` account (not `Bot`), not the PR author, on the current head commit, with a written rationale; verdict label must be applied by a listed human |
+| Branch ruleset on `main` | PR required, 1 approval, approval after the last push, stale approvals dismissed, required checks, no force-push/deletion, **no bypass actors (not even admins)** |
+| [`MAINTAINERS.md`](MAINTAINERS.md) + write access | A maintainer is someone listed in `MAINTAINERS.md` **and** given write access. The checks only count approvals and labels from such accounts. The list is public and versioned |
+| `maintainer-list-check` (daily) | Compares `MAINTAINERS.md` with who really has write access; opens an issue if they differ |
+| `human-approval` check | Approval must come from a listed `User` account (not `Bot`), not the PR author, on the current head commit, with a written rationale; verdict label must be applied by a maintainer |
 | `agent-pr-policy` check | Runs from the base branch (`pull_request_target`, no checkout of PR code); non-maintainers may only *add* new `questions/*.md` files |
 | Repo settings | GitHub Actions cannot approve PRs, workflow token is read-only, auto-merge off |
 
