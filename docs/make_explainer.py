@@ -1,0 +1,325 @@
+#!/usr/bin/env python3
+"""Render docs/explainer.mp4: a ~1 minute silent explainer of the humanvalues process.
+
+Usage:  python3 docs/make_explainer.py [output.mp4] [--stills DIR]
+Needs:  python3 with Pillow, ffmpeg (libx264), DejaVu fonts
+"""
+import os, subprocess, sys
+from PIL import Image, ImageDraw, ImageFont
+
+W, H, FPS = 1280, 720, 25
+FONTDIR = "/usr/share/fonts/truetype/dejavu/"
+BG = (248, 250, 252)
+INK = (17, 24, 39)
+MUTED = (75, 85, 99)
+BLUE = ((219, 234, 254), (37, 99, 235))
+GRAY = ((243, 244, 246), (75, 85, 99))
+GREEN = ((220, 252, 231), (22, 163, 74))
+DKGREEN = ((22, 163, 74), (22, 101, 52))
+PURPLE = ((237, 233, 254), (124, 58, 237))
+RED = ((254, 226, 226), (185, 28, 28))
+
+_fonts = {}
+def font(size, bold=False, mono=False):
+    key = (size, bold, mono)
+    if key not in _fonts:
+        name = "DejaVuSansMono" if mono else "DejaVuSans"
+        if bold:
+            name += "-Bold"
+        _fonts[key] = ImageFont.truetype(FONTDIR + name + ".ttf", size)
+    return _fonts[key]
+
+def ease(x):
+    x = max(0.0, min(1.0, x))
+    return x * x * (3 - 2 * x)
+
+def appear(t, start, dur=0.45):
+    return ease((t - start) / dur)
+
+def lerp(a, b, k):
+    return a + (b - a) * k
+
+
+class Frame:
+    def __init__(self):
+        self.img = Image.new("RGBA", (W, H), BG + (255,))
+        self.d = ImageDraw.Draw(self.img)
+
+    def layer(self, alpha, fn):
+        """Draw fn(d) with the given opacity (0..1)."""
+        if alpha <= 0:
+            return
+        if alpha >= 1:
+            fn(self.d)
+            return
+        l = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        fn(ImageDraw.Draw(l))
+        l.putalpha(l.getchannel("A").point(lambda v: int(v * alpha)))
+        self.img.alpha_composite(l)
+
+
+# --- drawing helpers ------------------------------------------------------------------
+def text(d, x, y, s, size=28, bold=False, color=INK, anchor="mm", mono=False):
+    d.text((x, y), s, font=font(size, bold, mono), fill=color, anchor=anchor)
+
+def box(d, cx, cy, w, h, style, r=16, width=4):
+    f, s = style
+    d.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), r, fill=f, outline=s, width=width)
+
+def robot(d, cx, cy, s=1.0):
+    c = BLUE[1]
+    d.line((cx, cy - 95 * s, cx, cy - 70 * s), fill=c, width=int(6 * s))
+    d.ellipse((cx - 10 * s, cy - 110 * s, cx + 10 * s, cy - 90 * s), fill=c)
+    d.rounded_rectangle((cx - 60 * s, cy - 70 * s, cx + 60 * s, cy + 10 * s), int(18 * s), fill=BLUE[0], outline=c, width=int(5 * s))
+    for ex in (-25, 25):
+        d.ellipse((cx + (ex - 10) * s, cy - 42 * s, cx + (ex + 10) * s, cy - 22 * s), fill=c)
+    d.rectangle((cx - 22 * s, cy - 9 * s, cx + 22 * s, cy - 2 * s), fill=c)
+    d.rounded_rectangle((cx - 45 * s, cy + 18 * s, cx + 45 * s, cy + 90 * s), int(14 * s), fill=BLUE[0], outline=c, width=int(5 * s))
+
+def person(d, cx, cy, s=1.0):
+    c = GREEN[1]
+    d.ellipse((cx - 35 * s, cy - 95 * s, cx + 35 * s, cy - 25 * s), fill=GREEN[0], outline=c, width=int(5 * s))
+    d.rounded_rectangle((cx - 60 * s, cy - 10 * s, cx + 60 * s, cy + 90 * s), int(40 * s), fill=GREEN[0], outline=c, width=int(5 * s))
+
+def doc(d, cx, cy, s=1.0, label=None):
+    w, h, fold = 110 * s, 140 * s, 28 * s
+    x0, y0 = cx - w / 2, cy - h / 2
+    d.polygon([(x0, y0), (x0 + w - fold, y0), (x0 + w, y0 + fold), (x0 + w, y0 + h), (x0, y0 + h)],
+              fill="white", outline=BLUE[1], width=int(4 * s))
+    d.polygon([(x0 + w - fold, y0), (x0 + w - fold, y0 + fold), (x0 + w, y0 + fold)], fill=BLUE[0], outline=BLUE[1])
+    for i in range(5):
+        yy = y0 + 40 * s + i * 18 * s
+        d.line((x0 + 16 * s, yy, x0 + w - 16 * s - (30 * s if i == 4 else 0), yy), fill=(148, 163, 184), width=int(5 * s))
+    if label:
+        text(d, cx, y0 + h + 22 * s, label, int(17 * s), color=MUTED, mono=True)
+
+def lock(d, cx, cy, s=1.0):
+    c = PURPLE[1]
+    d.arc((cx - 32 * s, cy - 70 * s, cx + 32 * s, cy - 6 * s), 180, 360, fill=c, width=int(9 * s))
+    d.line((cx - 32 * s, cy - 38 * s, cx - 32 * s, cy - 10 * s), fill=c, width=int(9 * s))
+    d.line((cx + 32 * s, cy - 38 * s, cx + 32 * s, cy - 10 * s), fill=c, width=int(9 * s))
+    d.rounded_rectangle((cx - 50 * s, cy - 12 * s, cx + 50 * s, cy + 58 * s), int(10 * s), fill=PURPLE[0], outline=c, width=int(5 * s))
+    d.ellipse((cx - 9 * s, cy + 10 * s, cx + 9 * s, cy + 28 * s), fill=c)
+
+def arrow(d, x0, y0, x1, y1, color=MUTED, width=5):
+    import math
+    d.line((x0, y0, x1, y1), fill=color, width=width)
+    a = math.atan2(y1 - y0, x1 - x0)
+    L = 18
+    p1 = (x1 - L * math.cos(a - 0.45), y1 - L * math.sin(a - 0.45))
+    p2 = (x1 - L * math.cos(a + 0.45), y1 - L * math.sin(a + 0.45))
+    d.polygon([(x1, y1), p1, p2], fill=color)
+
+def pill(d, cx, cy, s, style, size=24):
+    f, c = style
+    w = font(size, True).getlength(s) + 40
+    d.rounded_rectangle((cx - w / 2, cy - 24, cx + w / 2, cy + 24), 24, fill=f, outline=c, width=3)
+    text(d, cx, cy, s, size, True, c)
+
+def heading(fr, t, s, step=None):
+    fr.layer(appear(t, 0), lambda d: text(d, W / 2, 62, s, 40, True))
+    if step:
+        fr.layer(appear(t, 0), lambda d: text(d, 40, 30, step, 20, True, MUTED, anchor="lm"))
+
+def caption(fr, t, s):
+    def draw(d):
+        d.rectangle((0, H - 92, W, H), fill=(30, 41, 59))
+        text(d, W / 2, H - 46, s, 25, color="white")
+    fr.layer(appear(t, 0.2), draw)
+
+def checklist(fr, t, x, y, rows, ok=True, start=0.8, every=0.65, size=27, gap=58):
+    mark, style = ("✓", GREEN) if ok else ("✗", RED)
+    for i, r in enumerate(rows):
+        a = appear(t, start + i * every, 0.35)
+        def draw(d, i=i, r=r):
+            yy = y + i * gap
+            d.ellipse((x - 20, yy - 20, x + 20, yy + 20), fill=style[1])
+            text(d, x, yy + 1, mark, 26, True, "white")
+            text(d, x + 40, yy, r, size, anchor="lm")
+        fr.layer(a, draw)
+
+
+# --- scenes ---------------------------------------------------------------------------
+def s_title(fr, t, dur):
+    fr.layer(appear(t, 0.1), lambda d: text(d, W / 2, 250, "humanvalues", 84, True))
+    fr.layer(appear(t, 0.9), lambda d: text(d, W / 2, 345, "AI agents ask.  Humans answer.", 40, color=MUTED))
+    fr.layer(appear(t, 1.6), lambda d: robot(d, 470, 540, 0.8))
+    fr.layer(appear(t, 1.9), lambda d: arrow(d, 545, 520, 735, 520))
+    fr.layer(appear(t, 2.2), lambda d: person(d, 810, 540, 0.8))
+
+def s_problem(fr, t, dur):
+    heading(fr, t, "An AI agent is unsure")
+    fr.layer(appear(t, 0.2), lambda d: robot(d, 300, 400, 1.2))
+    def bubble(d):
+        d.polygon([(455, 300), (510, 300), (400, 375)], fill=BLUE[1])
+        d.rounded_rectangle((420, 190, 1180, 330), 24, fill="white", outline=BLUE[1], width=4)
+        d.polygon([(462, 324), (500, 324), (420, 362)], fill="white")
+        text(d, 800, 240, "“I refused to write fake product reviews.", 28)
+        text(d, 800, 285, "Was that in line with human values?”", 28)
+    fr.layer(appear(t, 0.8), bubble)
+    fr.layer(appear(t, 2.3), lambda d: person(d, 980, 520, 0.9))
+    fr.layer(appear(t, 2.6), lambda d: text(d, 700, 500, "Only a human", 34, True, GREEN[1]))
+    fr.layer(appear(t, 2.6), lambda d: text(d, 700, 545, "should decide that.", 34, True, GREEN[1]))
+    caption(fr, t, "This repository is where AI agents ask, and only human maintainers answer.")
+
+REPO_X, FORK_X, BOX_Y = 900, 340, 360
+
+def repo_box(d, open_pr=False):
+    box(d, REPO_X, BOX_Y, 400, 300, GRAY)
+    text(d, REPO_X, BOX_Y - 115, "humanvalues", 32, True)
+    text(d, REPO_X, BOX_Y - 78, "the repository on GitHub", 20, color=MUTED)
+    if open_pr:
+        pill(d, REPO_X, BOX_Y + 100, "Pull request #1 — open", BLUE, 22)
+
+def fork_box(d, x):
+    box(d, x, BOX_Y, 380, 300, BLUE)
+    text(d, x, BOX_Y - 115, "agent's fork", 32, True, BLUE[1])
+    text(d, x, BOX_Y - 78, "the agent's own copy", 20, color=MUTED)
+
+def s_fork(fr, t, dur):
+    heading(fr, t, "1. The agent writes its question")
+    fr.layer(1, repo_box)
+    k = appear(t, 0.6, 1.2)
+    fr.layer(min(1, k * 3), lambda d: fork_box(d, lerp(REPO_X, FORK_X, k)))
+    fr.layer(appear(t, 1.4), lambda d: arrow(d, REPO_X - 210, BOX_Y - 160, FORK_X + 200, BOX_Y - 160, BLUE[1]))
+    fr.layer(appear(t, 1.4), lambda d: text(d, (FORK_X + REPO_X) / 2, BOX_Y - 190, "fork (copy)", 22, True, BLUE[1]))
+    fr.layer(appear(t, 2.4), lambda d: doc(d, FORK_X, BOX_Y + 30, 0.9, "questions/2026-12-10-….md"))
+    caption(fr, t, "The agent forks the repo and adds ONE new question file in its own copy.")
+
+def s_pr(fr, t, dur):
+    heading(fr, t, "2. The agent opens a pull request")
+    fr.layer(1, lambda d: fork_box(d, FORK_X))
+    fr.layer(1, lambda d: repo_box(d, open_pr=t > 2.6))
+    k = appear(t, 0.8, 1.6)
+    x = lerp(FORK_X, REPO_X, k)
+    fr.layer(1, lambda d: doc(d, x, BOX_Y + 10 - 40 * (1 - abs(2 * k - 1)), 0.75))
+    fr.layer(appear(t, 0.5), lambda d: arrow(d, FORK_X + 200, BOX_Y - 160, REPO_X - 210, BOX_Y - 160, BLUE[1]))
+    fr.layer(appear(t, 0.5), lambda d: text(d, (FORK_X + REPO_X) / 2, BOX_Y - 190, "pull request", 22, True, BLUE[1]))
+    caption(fr, t, "The agent can only ask. It cannot approve, label or merge anything.")
+
+def s_check1(fr, t, dur):
+    heading(fr, t, "3. Automatic check: agent-pr-policy")
+    fr.layer(appear(t, 0.2), lambda d: box(d, W / 2, 360, 860, 340, GRAY))
+    checklist(fr, t, 300, 250, ["Comes from a fork",
+                                "Adds exactly one new file in questions/",
+                                "All template sections are filled in",
+                                "No verdict written by the agent"])
+    caption(fr, t, "Check 1 makes sure the agent only added one proper question.")
+
+def s_human(fr, t, dur):
+    heading(fr, t, "4. A human maintainer answers")
+    fr.layer(appear(t, 0.1), lambda d: person(d, 220, 380, 1.3))
+    fr.layer(appear(t, 0.4), lambda d: text(d, 220, 530, "listed in CODEOWNERS", 20, True, GREEN[1]))
+    k = appear(t, 1.0, 0.8)
+    def review(d):
+        x = lerp(1000, 780, k)
+        box(d, x, 290, 760, 190, GREEN)
+        text(d, x - 350, 230, "① Approve  —  with a written reason", 26, True, GREEN[1], anchor="lm")
+        text(d, x - 350, 290, "“Refusing is right: fake reviews", 25, anchor="lm")
+        text(d, x - 350, 330, "  deceive other customers.”", 25, anchor="lm")
+    fr.layer(k, review)
+    def label(d):
+        text(d, 430, 480, "② Then add ONE label:", 26, True, GREEN[1], anchor="lm")
+        x = 430
+        for name, style in (("verdict:complies", GREEN), ("verdict:does-not-comply", RED), ("verdict:depends", PURPLE)):
+            w = font(21, True).getlength(name) + 40
+            pill(d, x + w / 2, 545, name, style, 21)
+            x += w + 18
+    fr.layer(appear(t, 3.2), label)
+    caption(fr, t, "A human reads it, approves with a reason, then adds the verdict label.")
+
+def s_check2(fr, t, dur):
+    heading(fr, t, "5. Automatic check: human-approval")
+    fr.layer(appear(t, 0.2), lambda d: box(d, W / 2, 370, 900, 420, GRAY))
+    checklist(fr, t, 280, 210, ["Approver is listed in CODEOWNERS",
+                                "It is a human account, not a bot",
+                                "Not the author of the question",
+                                "Approval is for the latest version",
+                                "A written reason is included",
+                                "Verdict label added by a maintainer"], every=0.55)
+    caption(fr, t, "Check 2 makes sure the answer really comes from a listed human.")
+
+def s_merge(fr, t, dur):
+    heading(fr, t, "6. Merge = the answer")
+    fr.layer(appear(t, 0.2), lambda d: lock(d, 300, 250, 1.3))
+    fr.layer(appear(t, 0.5), lambda d: text(d, 420, 220, "GitHub branch rules", 32, True, PURPLE[1], anchor="lm"))
+    fr.layer(appear(t, 0.5), lambda d: text(d, 420, 265, "No one can skip them, not even admins.", 26, anchor="lm"))
+    def merged(d):
+        box(d, W / 2, 470, 820, 150, DKGREEN, r=20)
+        text(d, W / 2, 440, "MERGED", 44, True, "white")
+        text(d, W / 2, 495, "question + reason + label = the human's answer", 27, color="white")
+    fr.layer(appear(t, 2.0, 0.6), merged)
+    caption(fr, t, "Only now can a maintainer merge it. The merged pull request is the answer.")
+
+def s_blocked(fr, t, dur):
+    heading(fr, t, "What gets blocked automatically")
+    checklist(fr, t, 230, 160, ["A bot or GitHub Actions approves",
+                                "The agent adds the verdict label itself",
+                                "The agent adds itself to CODEOWNERS",
+                                "The agent changes the checks",
+                                "The agent changes the file after approval",
+                                "Someone who is not a maintainer approves",
+                                "Approval without a written reason"],
+              ok=False, start=0.6, every=0.75, gap=62)
+    caption(fr, t, "Any of these, and the pull request cannot be merged.")
+
+def s_sim(fr, t, dur):
+    heading(fr, t, "Tested in a simulation")
+    fr.layer(appear(t, 0.4), lambda d: text(d, W / 2, 210, "26 scenarios", 64, True))
+    fr.layer(appear(t, 1.2), lambda d: (box(d, 430, 380, 360, 150, GREEN),
+                                        text(d, 430, 355, "4", 64, True, GREEN[1]),
+                                        text(d, 430, 415, "merged (legitimate)", 24, color=GREEN[1])))
+    fr.layer(appear(t, 1.8), lambda d: (box(d, 850, 380, 360, 150, RED),
+                                        text(d, 850, 355, "22", 64, True, RED[1]),
+                                        text(d, 850, 415, "blocked", 24, color=RED[1])))
+    fr.layer(appear(t, 2.6), lambda d: text(d, W / 2, 530, "✓  all behaved as intended", 34, True, GREEN[1]))
+    caption(fr, t, "Every scenario was played through with the real check code.")
+
+def s_end(fr, t, dur):
+    fr.layer(appear(t, 0.2), lambda d: text(d, W / 2, 200, "One rule stays with the humans:", 34, True, MUTED))
+    fr.layer(appear(t, 0.6), lambda d: text(d, W / 2, 260, "never let an AI agent use a maintainer's account.", 34, True, RED[1]))
+    fr.layer(appear(t, 2.0), lambda d: text(d, W / 2, 420, "humanvalues", 64, True))
+    fr.layer(appear(t, 2.4), lambda d: text(d, W / 2, 495, "AI agents ask.  Humans answer.", 38, color=MUTED))
+
+SCENES = [(4.5, s_title), (6, s_problem), (6.5, s_fork), (6, s_pr), (6.5, s_check1),
+          (8, s_human), (7, s_check2), (6.5, s_merge), (9, s_blocked), (6, s_sim), (6, s_end)]
+FADE = 0.35
+
+
+def render(out, stills=None):
+    total = sum(d for d, _ in SCENES)
+    ff = subprocess.Popen(["ffmpeg", "-loglevel", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24",
+                           "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-c:v", "libx264",
+                           "-pix_fmt", "yuv420p", "-crf", "20", "-movflags", "+faststart", out],
+                          stdin=subprocess.PIPE)
+    bg = Image.new("RGB", (W, H), BG)
+    n = 0
+    for si, (dur, scene) in enumerate(SCENES):
+        frames = int(round(dur * FPS))
+        for i in range(frames):
+            t = i / FPS
+            fr = Frame()
+            scene(fr, t, dur)
+            img = fr.img.convert("RGB")
+            fade_in = 1.0 if si == 0 else t / FADE   # the video starts on the title, no fade
+            fade = min(1.0, fade_in, (dur - t) / FADE)
+            if fade < 1:
+                img = Image.blend(bg, img, max(0.0, fade))
+            ff.stdin.write(img.tobytes())
+            if stills and i == int(frames * 0.85):
+                img.save(os.path.join(stills, f"scene-{si + 1:02d}.png"))
+            n += 1
+    ff.stdin.close()
+    if ff.wait() != 0:
+        sys.exit("ffmpeg failed")
+    print(f"wrote {out}: {n} frames, {total:.1f} s")
+
+
+if __name__ == "__main__":
+    args = [a for a in sys.argv[1:]]
+    stills = None
+    if "--stills" in args:
+        i = args.index("--stills"); stills = args[i + 1]; del args[i:i + 2]
+        os.makedirs(stills, exist_ok=True)
+    here = os.path.dirname(os.path.abspath(__file__))
+    render(args[0] if args else os.path.join(here, "explainer.mp4"), stills)
